@@ -5,7 +5,7 @@ export class Picklist {
   what3wordsItems!: What3WordsPickList[];
   lookupItems!: LookupAddress[];
   currentItem!: HTMLElement | null;
-  list!: HTMLDivElement;
+  list?: HTMLDivElement | null;
   container!: HTMLElement;
   size = 0;
   maxSuggestions = 25;
@@ -221,7 +221,7 @@ export interface HouseMember {
 }
 
 export class UseAddressEntered {
-  element!: HTMLElement;
+  element?: HTMLElement | null;
   create!: (confidence: string) => HTMLDivElement;
   destroy!: () => void;
   click!: () => void;
@@ -229,7 +229,7 @@ export class UseAddressEntered {
 }
 
 export class Refinement {
-  element!: HTMLInputElement;
+  element?: HTMLInputElement | null;
   isNeeded!: (response: SearchResponse) => boolean;
   createInput!: (prompt: string, key: string) => void;
   enter!: (event: Event) => void;
@@ -241,7 +241,7 @@ export class SearchSpinner {
 }
 
 export class PoweredByLogo {
-  element!: HTMLElement;
+  element?: HTMLElement | null;
   create!: (picklist: Picklist) => HTMLDivElement;
   destroy!: (picklist: Picklist) => void;
   svg!: string;

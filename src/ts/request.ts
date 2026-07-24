@@ -4,8 +4,8 @@ import { AddressSearchOptions } from './search-options';
 
 export interface RequestInstance {
   events: EventFactory;
-  searchSpinner: SearchSpinner;
-  options: AddressSearchOptions;
+  searchSpinner?: SearchSpinner;
+  options: Pick<AddressSearchOptions, 'token'>;
 }
 
 export default class Request {
@@ -52,7 +52,7 @@ export default class Request {
       data = JSON.stringify(dataWrapped);
     }
     // Add additional headers if supplied
-    headers.forEach(header => this.currentRequest.setRequestHeader(header.key, header.value));
+    headers.forEach(header => this.currentRequest.setRequestHeader(header.key, String(header.value)));
 
     this.currentRequest.onload = (xhr: ProgressEvent) => {
       if (this.currentRequest.status >= 200 && this.currentRequest.status < 400) {
@@ -64,7 +64,7 @@ export default class Request {
         this.instance.events.trigger('post-search', xhr);
         callback(JSON.parse(this.currentRequest.responseText));
       } else if(this.currentRequest.status === 429) {
-        this.instance.searchSpinner.hide();
+        this.instance.searchSpinner?.hide();
 
         // We reached our target server, but it returned an error
         const limitExceeded = document.getElementById('limitexceeded');
@@ -74,7 +74,7 @@ export default class Request {
         }
       } else {
         // We reached our target server, but it returned an error
-        this.instance.searchSpinner.hide();
+        this.instance.searchSpinner?.hide();
 
         // Fire an event to notify users of a general error
         this.instance.events.trigger('request-error', xhr);
@@ -86,7 +86,7 @@ export default class Request {
     this.currentRequest.onerror = (xhr: ProgressEvent) => {
       // There was a connection error of some sort
       // Hide the inline search spinner
-      this.instance.searchSpinner.hide();
+      this.instance.searchSpinner?.hide();
 
       // Fire an event to notify users of an error
       this.instance.events.trigger('request-error', xhr);
@@ -95,7 +95,7 @@ export default class Request {
     this.currentRequest.ontimeout = (xhr: ProgressEvent) => {
       // There was a connection timeout
       // Hide the inline search spinner
-      this.instance.searchSpinner.hide();
+      this.instance.searchSpinner?.hide();
 
       // Fire an event to notify users of the timeout
       this.instance.events.trigger('request-timeout', xhr);
@@ -104,7 +104,7 @@ export default class Request {
     this.currentRequest.onabort = () => {
       // Request was aborted (e.g. superseded by a newer keystroke)
       // Hide the inline search spinner so it doesn't get stuck
-      this.instance.searchSpinner.hide();
+      this.instance.searchSpinner?.hide();
     };
 
     this.currentRequest.send(data);
