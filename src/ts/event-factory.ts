@@ -1,12 +1,14 @@
 /**
  * Method event listener (pub/sub type thing)
  */
+export type EventAction = (...args: unknown[]) => void;
+
 export default class EventFactory {
   // Create an object to hold the collection of events
-  collection = {};
+  collection: { [event: string]: EventAction[] } = {};
 
   // Subscribe a new event
-  on(event, action) {
+  on(event: string, action: EventAction): void {
     // Create the property array on the collection object
     this.collection[event] = this.collection[event] || [];
     // Push a new action for this event onto the array
@@ -14,7 +16,7 @@ export default class EventFactory {
   }
 
   // Publish (trigger) an event
-  trigger(event, data) {
+  trigger(event: string, data?: unknown): void {
     // If this event is in our collection (i.e. anyone's subscribed)
     if (this.collection[event]) {
       // Loop over all the actions for this event

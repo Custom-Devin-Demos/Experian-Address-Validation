@@ -4,13 +4,13 @@
     "module": "esnext",
     "target": "es5",
     "lib": [ "es2019", "dom" ],
-    "noImplicitAny": false,
+    "noImplicitAny": true,
     "strict": true,
     "outDir": "dist/lib",
     "declaration": true,
     "sourceMap": true,
-    "strictPropertyInitialization": false,
-    "strictNullChecks": false,
+    "strictPropertyInitialization": true,
+    "strictNullChecks": true,
     "esModuleInterop": true
   },
   "files": [

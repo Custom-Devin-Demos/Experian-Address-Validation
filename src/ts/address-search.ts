@@ -2483,7 +2483,7 @@ export default class AddressValidation {
     }
   }
 
-  private searchSpinner = {
+  public searchSpinner = {
     getTargetInput: () => {
       // In LookupV2 the final field is "Lookup value"; anchor spinner there.
       if (this.searchType === AddressValidationSearchType.LOOKUPV2 && this.inputs?.length) {
