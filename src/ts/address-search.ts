@@ -49,7 +49,7 @@ export default class AddressValidation {
   public options: AddressSearchOptions;
   public searchType!: AddressValidationSearchType;
   public avMode!: AddressValidationMode;
-  public events: EventFactory & { trigger: (event: string, ...args: unknown[]) => void };
+  public events: EventFactory;
   public request!: Request;
 
   public countryDropdown: { country: string, iso3Code: string, iso2Code: string, datasetCodes: string[], searchTypes: string[] }[] = [];

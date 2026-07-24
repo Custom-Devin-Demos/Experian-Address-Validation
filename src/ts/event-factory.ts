@@ -16,19 +16,11 @@ export default class EventFactory {
   }
 
   // Publish (trigger) an event
-  trigger(event: string, data?: unknown): void {
+  trigger(event: string, ...args: unknown[]): void {
     // If this event is in our collection (i.e. anyone's subscribed)
     if (this.collection[event]) {
       // Loop over all the actions for this event
       for (let i = 0; i < this.collection[event].length; i++) {
-        // Create array with default data as 1st item
-        const args = [data];
-
-        // Loop over additional args and add to array
-        for (let a = 2; a < arguments.length; a++) {
-          args.push(arguments[a]);
-        }
-
         // Call each action for this event type, passing the args
         try {
           this.collection[event][i].apply(this.collection, args);
