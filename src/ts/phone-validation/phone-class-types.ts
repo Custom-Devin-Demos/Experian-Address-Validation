@@ -12,7 +12,7 @@ export interface PhoneValidationRequest {
 }
 
 export class PhoneValidationResponse {
-    result: {
+    result!: {
         number: string;
         validated_phone_number: string;
         formatted_phone_number: string;
@@ -21,7 +21,7 @@ export class PhoneValidationResponse {
         ported_date: string;
         disposable_number: string;
     };
-    metadata: {
+    metadata!: {
         phone_detail: {
             original_operator_name: string;
             original_network_status: string;
