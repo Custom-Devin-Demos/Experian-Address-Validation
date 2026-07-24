@@ -1,5 +1,5 @@
 // Translations
-export const translations = {
+export const translations: { [language: string]: { [country: string]: { [key: string]: string } } } = {
   // language / country / property
   en: {
     gbr: {
