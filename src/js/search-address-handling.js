@@ -753,8 +753,8 @@ address.events.on("post-formatting-lookup", function(key, item) {
         item && item.getAttribute('country')
     ].filter(Boolean);
 
-    document.querySelector(".metadata #delivery-address-key").innerHTML = validatedAddressLines.length ? 'Validated address: ' : '';
-    document.querySelector(".metadata #delivery-address-value").innerHTML = validatedAddressLines.join("<br>");
+    document.querySelector(".metadata #delivery-address-key").textContent = validatedAddressLines.length ? 'Validated address: ' : '';
+    setMultilineText(document.querySelector(".metadata #delivery-address-value"), validatedAddressLines);
     document.querySelector("#validated-name").classList.add("hidden");
 
     document.querySelector("#validated-address-info").classList.remove("hidden");
