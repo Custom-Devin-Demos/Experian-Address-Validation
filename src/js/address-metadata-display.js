@@ -9,6 +9,22 @@ function formatDeliveryType(value) {
     return deliveryTypeMap[value] || (value.substring(0, 1).toUpperCase() + value.substring(1));
 }
 
+// Render API-derived values as text lines, creating <br> separators programmatically
+// so no markup from the response is ever parsed as HTML.
+function setMultilineText(element, lines) {
+    if (!element) {
+        return;
+    }
+
+    element.textContent = '';
+    lines.forEach((line, index) => {
+        if (index > 0) {
+            element.append(document.createElement("br"));
+        }
+        element.append(document.createTextNode(line == null ? '' : String(line)));
+    });
+}
+
 function showEnrichmentSpinner() {
     const enrichmentElement = document.querySelector("#enrichment");
     if (!enrichmentElement) {
@@ -72,7 +88,7 @@ address.events.on("post-enrichment", function (data) {
         if (data.result.what3words && data.result.what3words.latitude) {
             document.querySelector(".metadata #what3words-key").classList.remove("hidden");
             document.querySelector(".metadata #what3words-value").classList.remove("hidden");
-            document.querySelector(".metadata #what3words-value").innerHTML = '///' + data.result.what3words.name;
+            document.querySelector(".metadata #what3words-value").textContent = '///' + data.result.what3words.name;
 
             w3wLat = data.result.what3words.latitude;
             w3wLong = data.result.what3words.longitude;
@@ -225,18 +241,21 @@ function populateMetadata(data) {
         ? data.result.addresses_formatted[0].address
         : null;
 
-    document.querySelector(".metadata #delivery-address-key").innerHTML = data.result.address ? 'Validated address: ' : '';
+    const meterLines = meters => Object.entries(meters).filter(line => line[1] !== "").map(x => x[0] + ": " + x[1]);
+    const deliveryAddressValueElement = document.querySelector(".metadata #delivery-address-value");
+
+    document.querySelector(".metadata #delivery-address-key").textContent = data.result.address ? 'Validated address: ' : '';
     if (data.result.address) {
-        document.querySelector(".metadata #delivery-address-value").innerHTML = Object.values(data.result.address).filter(line => line !== "").join("<br>");
+        setMultilineText(deliveryAddressValueElement, Object.values(data.result.address).filter(line => line !== ""));
     } else if (formattedAddress && formattedAddress.gas_meters && !formattedAddress.electricity_meters) {
-        document.querySelector(".metadata #delivery-address-value").innerHTML = Object.entries(formattedAddress.gas_meters[0]).filter(line => line[1] !== "").map(x => x[0] + ": " + x[1]).join("<br>");
+        setMultilineText(deliveryAddressValueElement, meterLines(formattedAddress.gas_meters[0]));
     } else if (formattedAddress && formattedAddress.electricity_meters && !formattedAddress.gas_meters) {
-        document.querySelector(".metadata #delivery-address-value").innerHTML = Object.entries(formattedAddress.electricity_meters[0]).filter(line => line[1] !== "").map(x => x[0] + ": " + x[1]).join("<br>");
+        setMultilineText(deliveryAddressValueElement, meterLines(formattedAddress.electricity_meters[0]));
     } else if (formattedAddress && formattedAddress.gas_meters && formattedAddress.electricity_meters) {
-        document.querySelector(".metadata #delivery-address-value").innerHTML = Object.entries(formattedAddress.gas_meters[0]).filter(line => line[1] !== "").map(x => x[0] + ": " + x[1]).join("<br>") + "<br><br>" +
-        Object.entries(formattedAddress.electricity_meters[0]).filter(line => line[1] !== "").map(x => x[0] + ": " + x[1]).join("<br>");
+        setMultilineText(deliveryAddressValueElement, meterLines(formattedAddress.gas_meters[0])
+            .concat([""], meterLines(formattedAddress.electricity_meters[0])));
     } else {
-        document.querySelector(".metadata #delivery-address-value").innerHTML = '';
+        setMultilineText(deliveryAddressValueElement, []);
     }
     document.querySelector(".metadata").classList.remove("invisible");
 
@@ -252,12 +271,11 @@ function populateMetadata(data) {
                 contentElement.className = "validated-name-content";
                 validatedNameElement.appendChild(contentElement);
             }
-            contentElement.innerHTML = '';
+            contentElement.textContent = '';
             if (Array.isArray(data.result.names)) {
-                contentElement.innerHTML = data.result.names
+                setMultilineText(contentElement, data.result.names
                     .filter(Boolean)
-                    .map(name => typeof name === "object" ? Object.values(name).join(" ") : name)
-                    .join("<br>");
+                    .map(name => typeof name === "object" ? Object.values(name).join(" ") : name));
             } else if (typeof data.result.names === "string") {
                 contentElement.innerText = data.result.names;
             }
