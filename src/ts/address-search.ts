@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/ban-types */
 import EventFactory from './event-factory';
 import Request from './request';
 import {
@@ -51,12 +50,17 @@ interface AddressSearchRequestComponents {
   names?: AddressSearchRequestName[];
 }
 
+// Enrichment datasets requested per country, keyed by dataset name
+interface EnrichmentAttributes {
+  [key: string]: string[];
+}
+
 interface AddressSearchRequest {
   country_iso: string;
   components: AddressSearchRequestComponents;
   datasets: string[];
   max_suggestions: number;
-  attributes?: { [key: string]: string[] };
+  attributes?: EnrichmentAttributes;
   options?: { name: string, Value: string }[];
   layouts?: string[];
   layout_format?: string;
@@ -136,8 +140,8 @@ export default class AddressValidation {
 
   private getEnrichmentAttributes(globalAddressKey: string) {
     if (globalAddressKey) {
-      let regionalAttributes: {};
-      const premium_location_insight: object = [
+      let regionalAttributes: EnrichmentAttributes;
+      const premium_location_insight: string[] = [
         'geocodes',
         'geocodes_building_xy',
         'geocodes_access',
@@ -920,7 +924,7 @@ export default class AddressValidation {
     }
 
     // Construct the new Search URL and data
-    switch (this.avMode as any) {
+    switch (this.avMode) {
       case AddressValidationMode.WHAT3WORDS: {
         data = this.generateLookupDataForApiCall(this.getWhat3WordsLookupValue(this.currentSearchTerm, true), this.avMode);
         url = this.lookupV2Endpoint;
@@ -1240,6 +1244,8 @@ export default class AddressValidation {
       // Remove the main picklist container
       if (this.picklist.list) {
         this.picklist.container.remove();
+        // Cleared so that the next search recreates the list; it is always
+        // recreated before being read again
         this.picklist.list = undefined!;
       }
     };
@@ -1506,7 +1512,6 @@ export default class AddressValidation {
     };
 
     this.picklist.refine = {
-      element: undefined!,
       // Returns whether the picklist needs refining. This happens after an item has been "stepped into" but has an unresolvable range.
       // The user is prompted to enter their selection (e.g. building number).
       isNeeded: (response: SearchResponse) => {
@@ -1553,9 +1558,10 @@ export default class AddressValidation {
           event.stopPropagation();
 
           // Take the value from the input field and use this to further refine the address
-          if (this.picklist.refine.element.value) {
-            const data = JSON.stringify({ refinement: this.picklist.refine.element.value });
-            const key = this.picklist.refine.element.getAttribute('key');
+          const refinementInput = this.picklist.refine.element;
+          if (refinementInput?.value) {
+            const data = JSON.stringify({ refinement: refinementInput.value });
+            const key = refinementInput.getAttribute('key');
             this.request.send(this.baseUrl, `${this.refineEndpoint}/${key}`, 'POST', this.result.handleValidateResponse, data);
           }
         } else if (this.picklist.size && event instanceof KeyboardEvent && (event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key === 'Enter')) {

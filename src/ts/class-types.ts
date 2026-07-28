@@ -254,7 +254,7 @@ export class UseAddressEntered {
 }
 
 export class Refinement {
-  element!: HTMLInputElement;
+  element?: HTMLInputElement;
   isNeeded!: (response: SearchResponse) => boolean;
   createInput!: (prompt: string, key: string) => void;
   enter!: (event: Event) => void;
