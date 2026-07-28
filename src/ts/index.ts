@@ -5,7 +5,7 @@ import PhoneValidation from './phone-validation/phone-validation';
 
 declare global {
   interface Window {
-    AddressValidation: any;
+    AddressValidation: typeof AddressValidation;
   }
 }
 
