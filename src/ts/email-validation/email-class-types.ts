@@ -1,4 +1,4 @@
-export class EmailValidationResponse {
+export interface EmailValidationResponse {
     result: {
         confidence: string;
         did_you_mean: string[];

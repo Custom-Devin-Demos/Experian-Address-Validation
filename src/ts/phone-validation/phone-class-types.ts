@@ -11,7 +11,7 @@ export interface PhoneValidationRequest {
   };
 }
 
-export class PhoneValidationResponse {
+export interface PhoneValidationResponse {
     result: {
         number: string;
         validated_phone_number: string;

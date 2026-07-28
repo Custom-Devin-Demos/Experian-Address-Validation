@@ -37,7 +37,7 @@ export default class AddressValidation {
   public options: AddressSearchOptions;
   public searchType: AddressValidationSearchType;
   public avMode: AddressValidationMode;
-  public events;
+  public events: EventFactory;
   public request: Request;
 
   public countryDropdown: { country: string, iso3Code: string, iso2Code: string, datasetCodes: string[], searchTypes: string[] }[] = [];
@@ -2483,7 +2483,7 @@ export default class AddressValidation {
     }
   }
 
-  private searchSpinner = {
+  public searchSpinner = {
     getTargetInput: () => {
       // In LookupV2 the final field is "Lookup value"; anchor spinner there.
       if (this.searchType === AddressValidationSearchType.LOOKUPV2 && this.inputs?.length) {
