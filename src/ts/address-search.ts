@@ -1049,15 +1049,21 @@ export default class AddressValidation {
     // Render a picklist of search results
 
     this.picklist.show = (items: SearchResponse) => {
+      const result = items.result;
+      if (!result) {
+        this.picklist.handleEmptyPicklist(items);
+        return;
+      }
+
       // Store the picklist items
-      this.picklist.items = items?.result.suggestions;
+      this.picklist.items = result.suggestions ?? [];
 
       this.picklist.handleCommonShowPicklistLogic();
 
       if (this.picklist.items?.length > 0) {
         // If a picklist needs "refining" then prepend a textbox to allow the user to enter their selection
         if (this.picklist.refine.isNeeded(items)) {
-          this.picklist.refine.createInput(items.result.suggestions_prompt, items.result.suggestions_key);
+          this.picklist.refine.createInput(result.suggestions_prompt ?? '', result.suggestions_key ?? '');
         }
 
         if (this.searchType === AddressValidationSearchType.VALIDATE) {
@@ -1103,8 +1109,14 @@ export default class AddressValidation {
     };
 
     this.picklist.showWhat3Words = (items: LookupW3WResponse) => {
+      const result = items.result;
+      if (!result) {
+        this.picklist.handleEmptyPicklist(items);
+        return;
+      }
+
       // Store the picklist items
-      this.picklist.what3wordsItems = items?.result.suggestions;
+      this.picklist.what3wordsItems = result.suggestions;
 
       this.picklist.handleCommonShowPicklistLogic();
 
@@ -1132,19 +1144,27 @@ export default class AddressValidation {
     };
 
     this.picklist.showLookup = (items: LookupV2Response) => {
-      // Store the picklist items
-      let addresses = (items?.result.addresses.length == 0 && items.result.suggestions.length > 0) ? items?.result.suggestions : items?.result.addresses;
+      const result = items.result;
+      if (!result) {
+        this.picklist.handleEmptyPicklist(items);
+        return;
+      }
 
-      const picklistItem = this.returnAddresses ? addresses : items?.result.suggestions;
+      const isLookupAddress = (entry: LookupAddress | LookupSuggestion): entry is LookupAddress => 'global_address_key' in entry;
+
+      // Store the picklist items
+      let addresses = (result.addresses.length == 0 && result.suggestions.length > 0) ? result.suggestions : result.addresses;
+
+      const picklistItem = this.returnAddresses ? addresses : result.suggestions;
       this.picklist.handleCommonShowPicklistLogic();
       if (picklistItem?.length > 0) {
         // Iterate over and show results
         picklistItem.forEach(item => {
           // Create a new item/row in the picklist
-          let lookupItem = (items?.result.addresses.length == 0 && items.result.suggestions.length > 0) ? this.picklist.createLookupSuggestionListItem(item) : this.picklist.createLookupListItem(item);
+          let lookupItem = !isLookupAddress(item) ? this.picklist.createLookupSuggestionListItem(item) : this.picklist.createLookupListItem(item);
 
           const listItem = this.returnAddresses
-            ? lookupItem : this.picklist.createLookupSuggestionListItem(item);
+            ? lookupItem : (isLookupAddress(item) ? this.picklist.createLookupListItem(item) : this.picklist.createLookupSuggestionListItem(item));
           this.picklist.list.appendChild(listItem);
 
           // Listen for selection on this item
@@ -1220,13 +1240,13 @@ export default class AddressValidation {
       // Remove the main picklist container
       if (this.picklist.list) {
         this.picklist.container.remove();
-        this.picklist.list = undefined;
+        this.picklist.list = undefined!;
       }
     };
 
     this.picklist.handleEmptyPicklist = (items: SearchResponse | LookupW3WResponse | LookupV2Response) => {
       // Create a new item/row in the picklist showing "No matches" that allows the "use address entered" option
-      this.picklist.useAddressEntered.element = this.picklist.useAddressEntered.element || this.picklist.useAddressEntered.create(items.result?.confidence);
+      this.picklist.useAddressEntered.element = this.picklist.useAddressEntered.element || this.picklist.useAddressEntered.create(items.result?.confidence ?? '');
 
       this.picklist.scrollIntoViewIfNeeded();
 
@@ -1241,14 +1261,14 @@ export default class AddressValidation {
       const titleDiv = (<HTMLElement>document.querySelector('.picklist-suggestions-header') || document.createElement('div'));
       titleDiv.classList.add('picklist-suggestions-header');
       titleDiv.innerText = 'Suggestions:';
-      this.picklist.list.parentNode.insertBefore(titleDiv, this.picklist.list);
+      this.picklist.list.parentNode?.insertBefore(titleDiv, this.picklist.list);
     };
 
     // Append a footer at the bottom of the picklist providing an option to "use address entered"
     this.picklist.displayUseAddressEnteredFooter = () => {
       const containerDiv = document.querySelector('.picklist-use-entered-container') || document.createElement('div');
       containerDiv.classList.add('picklist-use-entered-container');
-      this.picklist.list.parentNode.insertBefore(containerDiv, this.picklist.list.nextElementSibling);
+      this.picklist.list.parentNode?.insertBefore(containerDiv, this.picklist.list.nextElementSibling);
 
       const titleDiv = (<HTMLElement>document.querySelector('.picklist-use-entered-header') || document.createElement('div'));
       titleDiv.classList.add('picklist-use-entered-header');
@@ -1277,7 +1297,7 @@ export default class AddressValidation {
         const currentItems = { result: { suggestions: this.picklist.items } } as SearchResponse;
         this.picklist.show(currentItems);
       });
-      this.picklist.list.parentNode.insertBefore(linkDiv, this.picklist.list.nextElementSibling);
+      this.picklist.list.parentNode?.insertBefore(linkDiv, this.picklist.list.nextElementSibling);
     };
 
     // Display "Show top seven addresses" link at the bottom of the expanded picklist
@@ -1295,7 +1315,7 @@ export default class AddressValidation {
         const currentItems = { result: { suggestions: this.picklist.items } } as SearchResponse;
         this.picklist.show(currentItems);
       });
-      this.picklist.list.parentNode.insertBefore(linkDiv, this.picklist.list.nextElementSibling);
+      this.picklist.list.parentNode?.insertBefore(linkDiv, this.picklist.list.nextElementSibling);
     };
 
     // If the picklist container is out of bounds to the top or bottom, then scroll it into view
@@ -1309,7 +1329,7 @@ export default class AddressValidation {
     };
 
     this.picklist.useAddressEntered = {
-      element: null,
+      element: undefined,
       // Create a "use address entered" option
       create: (confidence: string) => {
         const item = {
@@ -1319,14 +1339,14 @@ export default class AddressValidation {
         listItem.classList.add('use-address-entered');
         listItem.setAttribute('title', 'Enter address manually');
         this.picklist.list = this.picklist.list || this.picklist.createList();
-        this.picklist.list.parentNode.insertBefore(listItem, this.picklist.container.firstChild);
+        this.picklist.list.parentNode?.insertBefore(listItem, this.picklist.container.firstChild);
         listItem.addEventListener('click', this.picklist.useAddressEntered.click);
         return listItem;
       },
       // Destroy the "use address entered" option
       destroy: () => {
         if (this.picklist.useAddressEntered.element) {
-          this.picklist.list.parentNode.removeChild(this.picklist.useAddressEntered.element);
+          this.picklist.list.parentNode?.removeChild(this.picklist.useAddressEntered.element);
           this.picklist.useAddressEntered.element = undefined;
         }
       },
@@ -1375,7 +1395,7 @@ export default class AddressValidation {
       // Create and return an address line object with the key as the label
       formatManualAddressLine: function (lines, i) {
         const key = defaults.addressLineLabels[i];
-        const lineObject = {};
+        const lineObject: { [key: string]: string } = {};
         lineObject[key] = lines[i] || '';
         return lineObject;
       }
@@ -1392,7 +1412,7 @@ export default class AddressValidation {
       this.picklist.container = container;
 
       // Insert the picklist container after the input
-      this.inputs[position].parentNode.insertBefore(this.picklist.container, this.inputs[position].nextElementSibling);
+      this.inputs[position].parentNode?.insertBefore(this.picklist.container, this.inputs[position].nextElementSibling);
 
       const list = document.createElement('div');
       list.classList.add('address-picklist');
@@ -1486,15 +1506,15 @@ export default class AddressValidation {
     };
 
     this.picklist.refine = {
-      element: null,
+      element: undefined!,
       // Returns whether the picklist needs refining. This happens after an item has been "stepped into" but has an unresolvable range.
       // The user is prompted to enter their selection (e.g. building number).
       isNeeded: (response: SearchResponse) => {
         return this.searchType !== AddressValidationSearchType.AUTOCOMPLETE
           && this.searchType !== AddressValidationSearchType.COMBINED
-          && (response.result.confidence === AddressValidationConfidenceType.PREMISES_PARTIAL
-            || response.result.confidence === AddressValidationConfidenceType.STREET_PARTIAL
-            || response.result.confidence === AddressValidationConfidenceType.MULTIPLE_MATCHES);
+          && (response.result?.confidence === AddressValidationConfidenceType.PREMISES_PARTIAL
+            || response.result?.confidence === AddressValidationConfidenceType.STREET_PARTIAL
+            || response.result?.confidence === AddressValidationConfidenceType.MULTIPLE_MATCHES);
       },
       createInput: (prompt: string, key: string) => {
         const row = document.querySelector('.picklist-refinement-box') || document.createElement('div');
@@ -1515,7 +1535,7 @@ export default class AddressValidation {
 
         row.appendChild(input);
         row.appendChild(button);
-        this.picklist.list.parentNode.insertBefore(row, this.picklist.list);
+        this.picklist.list.parentNode?.insertBefore(row, this.picklist.list);
 
         input.focus();
       },
@@ -1684,11 +1704,12 @@ export default class AddressValidation {
       }
 
       // Get a final address using picklist item unless it needs refinement
-      if (item.getAttribute('format')) {
+      const formatAttribute = item.getAttribute('format');
+      if (formatAttribute) {
         if (Array.isArray(this.currentDataSet) && this.currentDataSet.includes('gb-additional-electricity') || this.currentDataSet.includes('gb-additional-gas')) {
-          this.format(item.getAttribute('format'), 'utilities');
+          this.format(formatAttribute, 'utilities');
         } else {
-          this.format(item.getAttribute('format'));
+          this.format(formatAttribute);
         }
       } else {
         this.refine(item.getAttribute('refine'));
@@ -1770,7 +1791,7 @@ export default class AddressValidation {
   }
     */
 
-  private formatLookupLocalityWithoutAddresses(item) {
+  private formatLookupLocalityWithoutAddresses(item: HTMLElement) {
     this.result.updateAddressLine('locality', item.getAttribute('town_name'), 'address-line-input');
     this.result.updateAddressLine('region', item.getAttribute('region_name'), 'address-line-input');
     this.result.updateAddressLine('postal_code', item.getAttribute('postal_code_name'), 'address-line-input');
@@ -1804,7 +1825,7 @@ export default class AddressValidation {
       [{ key: 'Add-Components', value: true }, { key: 'Add-Metadata', value: true }, { key: 'Add-Enrichment', value: true }]);
   }
 
-  private refine(key: string) {
+  private refine(key: string | null) {
     // Trigger an event
     this.events.trigger('pre-refinement', key);
 
@@ -2385,9 +2406,14 @@ export default class AddressValidation {
 
   private populateFormatContainer(data: SearchResponse) {
 
-    let address = data.result.address;
-    if (data.result?.addresses_formatted) {
-      address = data.result.addresses_formatted[0].address;
+    const result = data.result;
+    if (!result) {
+      return;
+    }
+
+    let address = result.address;
+    if (result.addresses_formatted) {
+      address = result.addresses_formatted[0].address;
     }
 
     // Loop over each formatted address component
@@ -2406,7 +2432,7 @@ export default class AddressValidation {
     }
 
     this.componentsCollectionMap.clear();
-    const components = data.result.components;
+    const components = result.components;
     if (components) {
       for (let i = 0; i < Object.keys(components).length; i++) {
         const key = Object.keys(components)[i];
@@ -2444,7 +2470,7 @@ export default class AddressValidation {
       for (const element in this.options.elements) {
         if (Object.prototype.hasOwnProperty.call(this.options.elements, element)) {
           // Excluding the input itself, does another element match the input field?
-          if (element !== 'input' && this.options.elements[element] === this.inputs[0]) {
+          if (element !== 'input' && this.options.elements[element as keyof typeof this.options.elements] === this.inputs[0]) {
             this.hasSearchInputBeenReset = false;
             break;
           }
@@ -2456,7 +2482,7 @@ export default class AddressValidation {
     this.events.trigger('post-formatting-search', data);
   }
 
-  private populateResponseToMap(response, expectedAttributes: Map<string, string>,
+  private populateResponseToMap(response: [string, string][] | undefined, expectedAttributes: Map<string, string>,
     expectedAttributeDescription: Map<string, object>, detailsMap: Map<string, string>): void {
     if (response) {
       for (const [key, value] of response) {
@@ -2465,11 +2491,17 @@ export default class AddressValidation {
         }
 
         const label = expectedAttributes.get(key);
+        if (label === undefined) {
+          continue;
+        }
         if (expectedAttributeDescription && expectedAttributeDescription.has(key)) {
           const valueObj = expectedAttributeDescription.get(key);
-          const item = Object.values(valueObj).find(dataset => dataset.id === value);
-          if (item) {
-            this.tooltipDescriptionMap.set(label, item.title);
+          if (valueObj) {
+            const datasets = Object.values(valueObj) as { id: string; title: string }[];
+            const item = datasets.find(dataset => dataset.id === value);
+            if (item) {
+              this.tooltipDescriptionMap.set(label, item.title);
+            }
           }
         }
         detailsMap.set(label, value);
@@ -2477,9 +2509,9 @@ export default class AddressValidation {
     }
   }
 
-  private extractNamesFromAddress(item): string[] {
-    const names = [];
-    if (item.names) {
+  private extractNamesFromAddress(item: SearchResponse['result']): string[] {
+    const names: string[] = [];
+    if (item?.names) {
       item.names.forEach((member: HouseMember) => {
         const formattedName = member.firstname + ' ' + member.middlename + ' ' + member.surname;
         names.push(formattedName);
@@ -2590,12 +2622,12 @@ export default class AddressValidation {
   // Toggle the "hidden" class to either show or hide the input and country field(s)
   private toggleSearchInputs(state: 'show' | 'hide') {
     const modifier = state === 'show' ? 'remove' : 'add';
-    this.options.elements.inputs?.forEach(input => input.parentNode.querySelectorAll('.toggle').forEach(element => element.classList[modifier]('hidden')));
-    this.options.elements.countryList?.parentNode.querySelectorAll('.toggle').forEach(element => element.classList[modifier]('hidden'));
-    this.options.elements.lookupButton?.parentNode.querySelectorAll('.toggle').forEach(element => element.classList[modifier]('hidden'));
+    this.options.elements.inputs?.forEach(input => input.parentNode?.querySelectorAll('.toggle').forEach(element => element.classList[modifier]('hidden')));
+    this.options.elements.countryList?.parentNode?.querySelectorAll('.toggle').forEach(element => element.classList[modifier]('hidden'));
+    this.options.elements.lookupButton?.parentNode?.querySelectorAll('.toggle').forEach(element => element.classList[modifier]('hidden'));
   }
 
-  private globalReset(event?) {
+  private globalReset(event?: Event) {
     if (event) {
       event.preventDefault();
     }
@@ -2635,8 +2667,8 @@ export default class AddressValidation {
     return false;
   }
 
-  private generateLookupType(avMode: AddressValidationMode): string {
-    switch (avMode as any) {
+  private generateLookupType(avMode: AddressValidationMode): string | undefined {
+    switch (avMode) {
       case AddressValidationMode.WHAT3WORDS:
         return AddressValidationLookupKeywords.WHAT3WORDS.key;
       case AddressValidationMode.UDPRN:
