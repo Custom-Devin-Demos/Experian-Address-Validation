@@ -1,3 +1,4 @@
+import EventFactory from './event-factory';
 import Request from './request';
 import { AddressSearchOptions, AddressValidationMode, AddressValidationSearchType } from './search-options';
 import { EnrichmentDetails, EnrichmentResponse } from './class-types';
@@ -5,7 +6,7 @@ export default class AddressValidation {
     options: AddressSearchOptions;
     searchType: AddressValidationSearchType;
     avMode: AddressValidationMode;
-    events: any;
+    events: EventFactory;
     request: Request;
     countryDropdown: {
         country: string;
@@ -49,9 +50,9 @@ export default class AddressValidation {
     private mustNotBe;
     private exists;
     private validateEventBound;
-    private lookupFn;
-    private keyUpFn;
-    private checkTabFn;
+    private lookupFn?;
+    private keyUpFn?;
+    private checkTabFn?;
     constructor(options: AddressSearchOptions);
     setToken(token: string): void;
     setSearchType(searchType: AddressValidationSearchType): void;
@@ -66,7 +67,7 @@ export default class AddressValidation {
     private lookupSearchTypes;
     private readPredefinedFormats;
     private handlePromptsetResult;
-    setInputs(inputs?: HTMLInputElement[]): void;
+    setInputs(inputs?: HTMLInputElement[] | undefined): void;
     private registerInputs;
     private setCountryList;
     private handleDatasetsResponse;
@@ -79,6 +80,7 @@ export default class AddressValidation {
     private getKey;
     private canSearch;
     private poweredByLogo;
+    private addLookupListItem;
     private createPicklist;
     private formatLookupLocalityWithoutAddresses;
     private format;
@@ -90,7 +92,11 @@ export default class AddressValidation {
     private extractNamesFromAddress;
     private populateForenamePicklist;
     private checkTab;
-    private searchSpinner;
+    searchSpinner: {
+        getTargetInput: () => HTMLInputElement;
+        show: () => void;
+        hide: () => void;
+    };
     private toggleSearchInputs;
     private globalReset;
     private isInternationalValidation;

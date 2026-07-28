@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/ban-types */
 import EventFactory from './event-factory';
 import Request from './request';
 import {
@@ -106,7 +105,7 @@ export default class AddressValidation {
 
   private getEnrichmentAttributes(globalAddressKey: string) {
     if (globalAddressKey) {
-      let regionalAttributes: {};
+      let regionalAttributes: Record<string, unknown>;
       const premium_location_insight: object = [
         'geocodes',
         'geocodes_building_xy',
@@ -2523,7 +2522,7 @@ export default class AddressValidation {
     }
   }
 
-  private searchSpinner = {
+  public searchSpinner = {
     getTargetInput: () => {
       // In LookupV2 the final field is "Lookup value"; anchor spinner there.
       if (this.searchType === AddressValidationSearchType.LOOKUPV2 && this.inputs?.length) {

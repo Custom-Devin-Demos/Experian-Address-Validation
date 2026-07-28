@@ -83,12 +83,12 @@ export declare const AddressValidationLookupKeywords: {
     POSTAL_CODE: {
         key: string;
         display: string;
-        dataset: any[];
+        dataset: never[];
     };
     LOCALITY: {
         key: string;
         display: string;
-        dataset: any[];
+        dataset: never[];
     };
 };
 export declare const AddAddressesOptions: {

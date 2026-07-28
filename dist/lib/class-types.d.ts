@@ -3,7 +3,7 @@ export declare class Picklist {
     items: PicklistItem[];
     what3wordsItems: What3WordsPickList[];
     lookupItems: LookupAddress[];
-    currentItem: any;
+    currentItem: HTMLElement | null;
     list: HTMLDivElement;
     container: HTMLElement;
     size: number;
@@ -28,10 +28,10 @@ export declare class Picklist {
     tabCount: number;
     resetTabCount: () => void;
     keyup: (event: KeyboardEvent) => void;
-    addMatchingEmphasis: (item: any) => string;
-    listen: (row: any) => void;
+    addMatchingEmphasis: (item: PicklistItem) => string;
+    listen: (row: HTMLElement) => void;
     checkEnter: (event: KeyboardEvent) => void;
-    pick: (item: any) => void;
+    pick: (item: HTMLElement) => void;
     scrollIntoViewIfNeeded: () => void;
     displaySuggestionsHeader: () => void;
     displayUseAddressEnteredFooter: () => void;
@@ -39,16 +39,16 @@ export declare class Picklist {
     displayShowTopSevenLink: () => void;
 }
 export declare class ShowAllLink {
-    element: HTMLElement;
+    element?: HTMLElement | null;
     create: () => HTMLElement;
     destroy: () => void;
     click: () => void;
 }
 export declare class AddressValidationResult {
-    formattedAddressContainer: any;
-    lastAddressField: any;
+    formattedAddressContainer?: HTMLElement | null;
+    lastAddressField?: HTMLElement | null;
     generateAddressLineRequired: boolean;
-    show: (data: any) => void;
+    show: (data: SearchResponse) => void;
     showLookupV2: (data: LookupV2Response) => void;
     hide: () => void;
     createAddressLine: CreateAddressLine;
@@ -57,28 +57,30 @@ export declare class AddressValidationResult {
     updateHeading: (text: string) => void;
     calculateIfAddressLineGenerationRequired: () => void;
     clearMappedAddressFields: () => void;
-    updateAddressLine: (key: string, addressLineObject: any, className: string) => void;
+    updateAddressLine: (key: string, addressLineObject: string | null | undefined, className: string) => void;
     updateLabel: (key: string) => string;
     createSearchAgainLink: () => void;
-    renderInputList: (inputArray: any) => void;
+    renderInputList: (inputArray: HTMLElement[]) => void;
     handleValidateResponse: (response: SearchResponse) => void;
     handleUtilitiesLookupResponse: (response: LookupV2Response) => void;
     handleEnrichmentResponse: (response: EnrichmentResponse) => void;
 }
 declare class CreateAddressLine {
-    input: (key: string, value: string, className: string) => HTMLDivElement;
+    input: (key: string, value: string | null | undefined, className: string) => HTMLDivElement;
     label: (key: string) => string;
 }
 export interface SearchResponse {
     result?: {
-        match_info: any;
+        match_info?: {
+            [key: string]: string;
+        };
         suggestions: PicklistItem[];
         suggestions_prompt?: string;
         suggestions_key?: string;
         confidence: string;
         addresses_formatted: AddressFormatted[];
         address?: {
-            [key: string]: object;
+            [key: string]: string;
         };
         components?: {
             [key: string]: string;
@@ -108,7 +110,7 @@ export interface LookupV2Response {
 export interface AddressFormatted {
     layout_name: string;
     address: {
-        [key: string]: object;
+        [key: string]: string;
     };
 }
 export interface CustomLookupAddressFormatted {
@@ -116,8 +118,24 @@ export interface CustomLookupAddressFormatted {
     address: CustomLookupAddress;
 }
 export interface CustomLookupAddress {
-    electricity_meters?: Object;
-    gas_meters?: Object;
+    electricity_meters?: ElectricityMeter[];
+    gas_meters?: GasMeter[];
+}
+export interface ElectricityMeter {
+    [key: string]: string | undefined;
+    address_line_3?: string;
+    address_line_5?: string;
+    address_line_8?: string;
+    address_postal_code?: string;
+    address_country?: string;
+}
+export interface GasMeter {
+    [key: string]: string | undefined;
+    rel_address_primary_name?: string;
+    rel_address_street1?: string;
+    rel_address_town?: string;
+    rel_address_postcode?: string;
+    rel_address_country?: string;
 }
 export interface LookupSuggestion {
     locality: LocalityComponents;
@@ -222,16 +240,16 @@ export interface HouseMember {
     nameTitle: string;
 }
 export declare class UseAddressEntered {
-    element: HTMLElement;
+    element?: HTMLElement | null;
     create: (confidence: string) => HTMLDivElement;
     destroy: () => void;
     click: () => void;
-    formatManualAddressLine: (lines: any, i: any) => {
+    formatManualAddressLine: (lines: string[], i: number) => {
         [key: string]: string;
     };
 }
 export declare class Refinement {
-    element: HTMLInputElement;
+    element?: HTMLInputElement | null;
     isNeeded: (response: SearchResponse) => boolean;
     createInput: (prompt: string, key: string) => void;
     enter: (event: Event) => void;
@@ -241,15 +259,15 @@ export declare class SearchSpinner {
     hide: () => void;
 }
 export declare class PoweredByLogo {
-    element: HTMLElement;
-    create: (picklist: any) => HTMLDivElement;
-    destroy: (picklist: any) => void;
+    element?: HTMLElement | null;
+    create: (picklist: Picklist) => HTMLDivElement;
+    destroy: (picklist: Picklist) => void;
     svg: string;
 }
 export declare class PredefinedFormats {
     countryIso: string;
     format: RegExp;
-    minLength: number;
+    minLength: number | null;
     mode: AddressValidationMode;
 }
 export {};
