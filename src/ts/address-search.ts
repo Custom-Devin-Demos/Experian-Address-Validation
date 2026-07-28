@@ -33,12 +33,42 @@ import {
 import { enrichmentOutput } from './enrichment-output';
 import { regionalGeocodeDescriptions } from './regional-geocodes-description';
 
+interface AddressSearchRequestName {
+  forename: string;
+  middlename: string;
+  surname: string;
+}
+
+interface AddressSearchRequestComponents {
+  unspecified: string[];
+  locality?: {
+    region: {
+      must_be: string[];
+      must_not_be: string[];
+      exists: boolean;
+    }
+  };
+  names?: AddressSearchRequestName[];
+}
+
+interface AddressSearchRequest {
+  country_iso: string;
+  components: AddressSearchRequestComponents;
+  datasets: string[];
+  max_suggestions: number;
+  attributes?: { [key: string]: string[] };
+  options?: { name: string, Value: string }[];
+  layouts?: string[];
+  layout_format?: string;
+  location?: string;
+}
+
 export default class AddressValidation {
   public options: AddressSearchOptions;
-  public searchType: AddressValidationSearchType;
-  public avMode: AddressValidationMode;
+  public searchType!: AddressValidationSearchType;
+  public avMode!: AddressValidationMode;
   public events: EventFactory;
-  public request: Request;
+  public request!: Request;
 
   public countryDropdown: { country: string, iso3Code: string, iso2Code: string, datasetCodes: string[], searchTypes: string[] }[] = [];
   public componentsCollectionMap = new Map<string, string>();
@@ -61,26 +91,26 @@ export default class AddressValidation {
   private enrichmentEndpoint = 'enrichment/v2';
   private abnDataset = 'gb-address-addressbasenames';
 
-  private picklist: Picklist;
-  private inputs: HTMLInputElement[];
-  private lastSearchTerm: string;
-  private currentSearchTerm: string;
-  private lookupType: string;
-  private returnAddresses: boolean;
-  private currentCountryCode: string;
-  private currentCountryName: string;
-  private currentDataSet: string[];
-  private hasSearchInputBeenReset: boolean;
-  private preferredScript: string[];
-  private preferredLanguage: string[];
-  private countryCodeMapping;
-  private mustBe: string[];
-  private mustNotBe: string[];
-  private exists: boolean;
-  private validateEventBound: boolean;
-  private lookupFn;
-  private keyUpFn;
-  private checkTabFn;
+  private picklist!: Picklist;
+  private inputs!: HTMLInputElement[];
+  private lastSearchTerm!: string;
+  private currentSearchTerm!: string;
+  private lookupType!: string;
+  private returnAddresses!: boolean;
+  private currentCountryCode!: string;
+  private currentCountryName!: string;
+  private currentDataSet!: string[] | string;
+  private hasSearchInputBeenReset!: boolean;
+  private preferredScript!: string[];
+  private preferredLanguage!: string[];
+  private countryCodeMapping!: { [key: string]: string };
+  private mustBe!: string[];
+  private mustNotBe!: string[];
+  private exists!: boolean;
+  private validateEventBound!: boolean;
+  private lookupFn!: (event: Event) => void;
+  private keyUpFn!: (event: Event) => void;
+  private checkTabFn!: (event: KeyboardEvent) => void;
 
   constructor(options: AddressSearchOptions) {
     this.options = this.mergeDefaultOptions(options);
@@ -170,7 +200,7 @@ export default class AddressValidation {
     }
   }
 
-  private getParameter(name): string {
+  private getParameter(name: string): string {
     name = name.replace(/[[]/, '\\[').replace(/[\]]/, '\\]');
     const regex = new RegExp('[\\?&]' + name + '=([^&#]*)'),
       results = regex.exec(location.search);
@@ -185,8 +215,8 @@ export default class AddressValidation {
     return this.options.token;
   }
 
-  private mergeDefaultOptions(customOptions): AddressSearchOptions {
-    const instance: AddressSearchOptions = customOptions || {};
+  private mergeDefaultOptions(customOptions?: Partial<AddressSearchOptions>): AddressSearchOptions {
+    const instance = (customOptions || {}) as AddressSearchOptions;
 
     instance.enabled = true;
     this.searchType = instance.searchType || defaults.searchType;
@@ -212,8 +242,8 @@ export default class AddressValidation {
   private getPromptset(): void {
     if (this.currentCountryCode) {
       // Using the country code and the search type, lookup what the relevant dataset code should be
-      this.currentDataSet = this.lookupDatasetCodes();
-      if (this.currentDataSet) {
+      this.currentDataSet = this.lookupDatasetCodes() ?? [];
+      if (this.currentDataSet.length) {
 
         /// Temporary measure until the promptset endpoint supports Autocomplete and Validate
         if (this.searchType === AddressValidationSearchType.AUTOCOMPLETE || this.searchType === AddressValidationSearchType.COMBINED) {
@@ -253,7 +283,7 @@ export default class AddressValidation {
           setTimeout(() => this.handlePromptsetResult({ result: { lines } }));
           return;
         } else if (this.searchType === AddressValidationSearchType.LOOKUPV2) {
-          const tempDatasets = JSON.stringify(this.currentDataSet.map(x => x.toUpperCase()).sort());
+          const tempDatasets = JSON.stringify((Array.isArray(this.currentDataSet) ? this.currentDataSet : [this.currentDataSet]).map(x => x.toUpperCase()).sort());
           const lines = [
             {
               prompt: 'Lookup type', suggested_input_length: 160,
@@ -272,7 +302,7 @@ export default class AddressValidation {
           }
 
           if (this.currentDataSet[0] === "gb-additional-electricity" || this.currentDataSet[0] === "gb-additional-gas") {
-            lines[0].dropdown_options = lines[0].dropdown_options.slice(0, 1);
+            lines[0].dropdown_options = lines[0].dropdown_options?.slice(0, 1);
           }
 
           setTimeout(() => this.handlePromptsetResult({ result: { lines } }));
@@ -294,7 +324,7 @@ export default class AddressValidation {
     }
   }
 
-  private lookupDatasetCodes(): string[] {
+  private lookupDatasetCodes(): string[] | undefined {
     const item = datasetCodes.find(dataset =>
       dataset.iso3Code === this.currentCountryCode
       && dataset.country === this.currentCountryName
@@ -311,7 +341,7 @@ export default class AddressValidation {
     if (items.length > 0) {
       const searchTypePriorityOrder = Object.values(AddressValidationSearchType);
       return items.flatMap(x => x.searchTypes)
-        .map(y => AddressValidationSearchType[y.toUpperCase()])
+        .map(y => AddressValidationSearchType[y.toUpperCase() as keyof typeof AddressValidationSearchType])
         .sort((a, b) => searchTypePriorityOrder.indexOf(a) - searchTypePriorityOrder.indexOf(b));
     }
     return [];
@@ -320,12 +350,10 @@ export default class AddressValidation {
   private readPredefinedFormats(): PredefinedFormats[] {
     const item = predefinedFormats.filter(format =>
       format.countryIso === this.currentCountryCode);
-    if (item) {
-      return item;
-    }
+    return item;
   }
 
-  private handlePromptsetResult(response): void {
+  private handlePromptsetResult(response: unknown): void {
     // Remove any currently displayed picklist when the promptset changes
     this.picklist.hide();
 
@@ -409,7 +437,7 @@ export default class AddressValidation {
 
     if (countries && countries.length > 0) {
       for (const country of countries) {
-        for (const countryDataset of Object.values(country.datasets)) {
+        for (const countryDataset of Object.values(country.datasets || [])) {
           const item = datasetCodes.find(dataset => dataset.datasetCodes.length == 1 && dataset.datasetCodes[0] === countryDataset.id);
           if (item && !this.countryDropdown.find(o => o.country === item.country)) {
             this.countryDropdown.push(item);
@@ -451,6 +479,9 @@ export default class AddressValidation {
   // When a country from the list is changed, update the current country code, call the promptset endpoint again
   private handleCountryListChange(): void {
     const countryList = this.options.elements.countryList;
+    if (!countryList) {
+      return;
+    }
     const previousCountryCode = this.currentCountryCode;
 
     // Parse the value which may contain dataset codes: "ISO3CODE;dataset1,dataset2"
@@ -463,7 +494,7 @@ export default class AddressValidation {
     if (valueParts[1]) {
       this.currentDataSet = valueParts[1].split(',');
     } else {
-      this.currentDataSet = null;
+      this.currentDataSet = [];
     }
     
     this.currentCountryName = countryList[countryList.selectedIndex].label;
@@ -485,7 +516,7 @@ export default class AddressValidation {
     }
 
     if (!isCurrentSearchTypeSupported && availableSearchTypes.length > 0) {
-      this.searchType = AddressValidationSearchType[availableSearchTypes[0].toUpperCase()];
+      this.searchType = AddressValidationSearchType[availableSearchTypes[0].toUpperCase() as keyof typeof AddressValidationSearchType];
       this.setInputs();
       this.events.trigger('post-search-type-change', this.searchType);
     }
@@ -499,11 +530,11 @@ export default class AddressValidation {
 
   private generateSearchDataForApiCall(): string {
     // If a dataset code hasn't been set yet, try and look it up
-    if (!this.currentDataSet) {
-      this.currentDataSet = this.lookupDatasetCodes();
+    if (!this.currentDataSet?.length) {
+      this.currentDataSet = this.lookupDatasetCodes() ?? [];
     }
 
-    let data;
+    let data: AddressSearchRequest;
 
     if (this.searchType === 'autocomplete' && (this.currentCountryCode === 'USA' || this.currentCountryCode === 'CAN' || this.currentCountryCode === 'AUS')) {
       data = {
@@ -702,8 +733,8 @@ export default class AddressValidation {
 
   private generateLookupDataForApiCall(input: string, avMode: AddressValidationMode): string {
     // If a dataset code hasn't been set yet, try and look it up
-    if (!this.currentDataSet) {
-      this.currentDataSet = this.lookupDatasetCodes();
+    if (!this.currentDataSet?.length) {
+      this.currentDataSet = this.lookupDatasetCodes() ?? [];
     }
 
     // Set the dataset and layout for the Utilities Proposition. The default country drop down combines gas and electricity.
@@ -794,13 +825,13 @@ export default class AddressValidation {
   }
 
   // Main function to search for an address from an input string
-  private search(event: KeyboardEvent): void {
+  private search(event: Event): void {
     event.preventDefault();
 
     // Fire an event before a search takes place
     this.events.trigger('pre-search');
 
-    let url, headers, callback, data;
+    let url, headers: { key: string, value: string | boolean }[], callback, data;
     // Reset the search mode to default value
     this.avMode = AddressValidationMode.SEARCH;
 
@@ -828,7 +859,7 @@ export default class AddressValidation {
         this.mustBe = this.inputs[1]?.value
           ? this.inputs[1].value.split(/[,;\s]+/).map(s => s.trim()).filter(Boolean)
           : this.mustBe;
-        if (event.type === 'blur' || event.type === 'keyup' || event.key === 'Enter') {
+        if (event.type === 'blur' || event.type === 'keyup' || (event instanceof KeyboardEvent && event.key === 'Enter')) {
           this.mustNotBe = this.inputs[2]?.value
             ? this.inputs[2].value.split(/[,;\s]+/).map(s => s.trim()).filter(Boolean)
             : this.mustNotBe;
@@ -938,7 +969,7 @@ export default class AddressValidation {
   }
 
   // Helper method to return a consistent key name
-  private getKey({ key }): string {
+  private getKey({ key }: { key: string }): string {
     switch (key) {
       case 'Down':
       case 'ArrowDown':
@@ -967,13 +998,13 @@ export default class AddressValidation {
       // If search term is not the same as previous search term, and
       this.lastSearchTerm !== this.currentSearchTerm &&
       // If the country is not empty, and
-      this.currentCountryCode &&
+      !!this.currentCountryCode &&
       // If search input has been reset (if applicable)
       this.hasSearchInputBeenReset === true);
   }
 
   private poweredByLogo: PoweredByLogo = {
-    element: null,
+    element: undefined,
     // Create a "Powered by Experian" footer
     create(picklist) {
       const item = {
@@ -982,13 +1013,13 @@ export default class AddressValidation {
       };
       const listItem = picklist.createListItem(item);
       listItem.classList.add('powered-by-experian');
-      picklist.list.parentNode.appendChild(listItem);
+      picklist.list.parentNode?.appendChild(listItem);
       return listItem;
     },
     // Destroy the "Powered by Experian" footer
     destroy(picklist) {
       if (this.element) {
-        picklist.list.parentNode.removeChild(this.element);
+        picklist.list.parentNode?.removeChild(this.element);
         this.element = undefined;
       }
     },
