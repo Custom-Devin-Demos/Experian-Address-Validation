@@ -2049,12 +2049,12 @@ export default class AddressValidation {
     hide: () => {
       // Delete the formatted address container
       if (this.result.formattedAddressContainer) {
-        this.result.formattedAddressContainer.parentNode.removeChild(this.result.formattedAddressContainer);
+        this.result.formattedAddressContainer.parentNode?.removeChild(this.result.formattedAddressContainer);
         this.result.formattedAddressContainer = undefined;
       }
       // Delete the search again link
       if (this.options.searchAgain.link) {
-        this.options.searchAgain.link.parentNode.removeChild(this.options.searchAgain.link);
+        this.options.searchAgain.link.parentNode?.removeChild(this.options.searchAgain.link);
         this.options.searchAgain.link = undefined;
       }
       // Remove previous value from user's result field
@@ -2065,8 +2065,9 @@ export default class AddressValidation {
           for (let i = 0; i < defaults.addressLineLabels.length; i++) {
             const label = defaults.addressLineLabels[i];
             // Only reset the value if it's not an input field
-            if (label === element && this.options.elements[element] !== this.inputs[0]) {
-              this.options.elements[element].value = '';
+            const field = this.options.elements[element as keyof AddressSearchOptions['elements']] as HTMLInputElement | undefined;
+            if (label === element && field !== this.inputs[0]) {
+              (field as HTMLInputElement).value = '';
               break;
             }
           }
@@ -2075,7 +2076,7 @@ export default class AddressValidation {
     },
     createAddressLine: {
       // Create an input to store the address line
-      input: (key: string, value: string, className: string) => {
+      input: (key: string, value: string | null | undefined, className: string) => {
         // Create a wrapper
         const div = document.createElement('div');
         div.classList.add(className);
@@ -2091,7 +2092,7 @@ export default class AddressValidation {
         const input = document.createElement('input');
         input.setAttribute('type', 'text');
         input.setAttribute('name', key);
-        input.setAttribute('value', value);
+        input.setAttribute('value', String(value));
         div.appendChild(input);
         return div;
       },
@@ -2122,7 +2123,7 @@ export default class AddressValidation {
       const position = this.searchType === AddressValidationSearchType.SINGLELINE ? this.inputs.length - 1 : 0;
 
       // Insert the container after the input
-      this.inputs[position].parentNode.insertBefore(container, this.inputs[position].nextSibling);
+      this.inputs[position].parentNode?.insertBefore(container, this.inputs[position].nextSibling);
       this.result.formattedAddressContainer = container;
     },
     // Create a heading for the formatted address container
@@ -2131,22 +2132,24 @@ export default class AddressValidation {
       if (this.options.formattedAddressContainer.showHeading) {
         const heading = document.createElement(this.options.formattedAddressContainer.headingType);
         heading.innerHTML = this.options.formattedAddressContainer.validatedHeadingText;
-        this.result.formattedAddressContainer.appendChild(heading);
+        this.result.formattedAddressContainer?.appendChild(heading);
       }
     },
     // Update the heading text in the formatted address container
-    updateHeading: (text) => {
+    updateHeading: (text: string) => {
       //Change the heading text to "Manual address entered"
       if (this.options.formattedAddressContainer.showHeading) {
-        const heading = this.result.formattedAddressContainer.querySelector(this.options.formattedAddressContainer.headingType);
-        heading.innerHTML = text;
+        const heading = this.result.formattedAddressContainer?.querySelector(this.options.formattedAddressContainer.headingType);
+        if (heading) {
+          heading.innerHTML = text;
+        }
       }
     },
     calculateIfAddressLineGenerationRequired: () => {
       this.result.generateAddressLineRequired = true;
       for (let i = 0; i < defaults.addressLineLabels.length; i++) {
         const key = defaults.addressLineLabels[i];
-        if (this.options.elements[key]) {
+        if (this.options.elements[key as keyof AddressSearchOptions['elements']]) {
           this.result.generateAddressLineRequired = false;
           break;
         }
@@ -2155,7 +2158,7 @@ export default class AddressValidation {
     clearMappedAddressFields: () => {
       for (let i = 0; i < defaults.addressLineLabels.length; i++) {
         const key = defaults.addressLineLabels[i];
-        const field = this.options.elements[key];
+        const field = this.options.elements[key as keyof AddressSearchOptions['elements']] as HTMLInputElement | undefined;
         if (!field || field === this.inputs[0]) {
           continue;
         }
@@ -2167,10 +2170,11 @@ export default class AddressValidation {
         }
       }
     },
-    updateAddressLine: (key: string, addressLineObject, className: string) => {
+    updateAddressLine: (key: string, addressLineObject: string | null | undefined, className: string) => {
       // Either append the result to the user's address field or create a new field for them
-      if (this.options.elements[key]) {
-        const addressField = this.options.elements[key];
+      const elementKey = key as keyof AddressSearchOptions['elements'];
+      if (this.options.elements[elementKey]) {
+        const addressField = this.options.elements[elementKey] as HTMLInputElement;
         this.result.updateLabel(key);
         let value = addressLineObject;
         // If a value is already present, prepend a comma and space
@@ -2190,7 +2194,7 @@ export default class AddressValidation {
         const label = this.result.createAddressLine.label(key);
         const field = this.result.createAddressLine.input(label, addressLineObject, className);
         // Insert into DOM
-        this.result.formattedAddressContainer.appendChild(field);
+        this.result.formattedAddressContainer?.appendChild(field);
       }
     },
     // Update the label if translation is present
@@ -2229,7 +2233,7 @@ export default class AddressValidation {
             link.type = 'button';
         link.classList.add('search-again-button');
             link.id = 'search-again-button';
-        link.innerText = this.options.searchAgain.text;
+        link.innerText = this.options.searchAgain.text ?? '';
         // Bind event listener
         link.addEventListener('click', this.globalReset.bind(this));
         // Store a reference to the link element
@@ -2240,28 +2244,29 @@ export default class AddressValidation {
           this.result.formattedAddressContainer.appendChild(link);
         } else if (this.result.lastAddressField) {
           // Insert after last address field
-          this.result.lastAddressField.parentNode.insertBefore(link, this.result.lastAddressField.nextSibling);
+          this.result.lastAddressField.parentNode?.insertBefore(link, this.result.lastAddressField.nextSibling);
             }
         }
       }
     },
     // Write the list of hidden address line inputs to the DOM
-    renderInputList: (inputArray) => {
+    renderInputList: (inputArray: HTMLElement[]) => {
       if (inputArray.length > 0) {
         for (let i = 0; i < inputArray.length; i++) {
-          this.result.formattedAddressContainer.appendChild(inputArray[i]);
+          this.result.formattedAddressContainer?.appendChild(inputArray[i]);
         }
       }
     },
 
     // Decide whether to either show a picklist or a verified result from a Utilities lookup response
     handleUtilitiesLookupResponse: (data: LookupV2Response) => {
-      if (data.result.confidence === AddressValidationConfidenceType.VERIFIED_MATCH) {
+      const result = data.result;
+      if (result?.confidence === AddressValidationConfidenceType.VERIFIED_MATCH) {
         // If the response contains an address, then use this directly in the result
-        if (data.result.addresses_formatted) {
+        if (result.addresses_formatted) {
           this.result.showLookupV2(data);
         }
-      } else if (data.result.confidence === 'No matches') {
+      } else if (result?.confidence === 'No matches') {
         // If there are no matches, then allow "use address entered"
         this.picklist.handleEmptyPicklist(data);
       }
@@ -2272,28 +2277,32 @@ export default class AddressValidation {
 
     // Decide whether to either show a picklist or a verified result from a Validate response
     handleValidateResponse: (response: SearchResponse) => {
-      if (response.result.address || (response.result.addresses_formatted && response.result.addresses_formatted.length > 0)) {
+      const result = response.result;
+      if (result?.address || (result?.addresses_formatted && result.addresses_formatted.length > 0)) {
         // If the response contains an address, show it regardless of confidence.
         this.result.show(response);
         return;
       }
 
-      if (response.result.confidence === AddressValidationConfidenceType.VERIFIED_MATCH
-        || response.result.confidence === AddressValidationConfidenceType.VERIFIED_STREET
-        || response.result.confidence === AddressValidationConfidenceType.VERIFIED_PLACE
-        || response.result.confidence === AddressValidationConfidenceType.INTERACTION_REQUIRED) {
-        if (response.result.suggestions) {
+      if (result?.confidence === AddressValidationConfidenceType.VERIFIED_MATCH
+        || result?.confidence === AddressValidationConfidenceType.VERIFIED_STREET
+        || result?.confidence === AddressValidationConfidenceType.VERIFIED_PLACE
+        || result?.confidence === AddressValidationConfidenceType.INTERACTION_REQUIRED) {
+        if (result.suggestions) {
           // If the verified match still contains a suggestion, then we need to format this first.
-          this.format(response.result.suggestions[0].format);
+          const suggestionFormat = result.suggestions[0].format;
+          if (suggestionFormat) {
+            this.format(suggestionFormat);
+          }
           return;
         }
       }
 
-      if (response.result.suggestions) {
+      if (result?.suggestions) {
         // If the user needs to pick a suggestion, then display the picklist.
         this.picklist.show(response);
         return;
-      } else if (response.result.confidence === AddressValidationConfidenceType.NO_MATCHES) {
+      } else if (result?.confidence === AddressValidationConfidenceType.NO_MATCHES) {
         // If there are no matches, then allow "use address entered".
         this.picklist.handleEmptyPicklist(response);
       }
@@ -2309,37 +2318,40 @@ export default class AddressValidation {
       cvDetailsMap.clear();
       this.premiumLocationInsightMap.clear();
 
-      let geocodeResponse;
-      let geocodesExpectedAttributes;
-      let geocodesExpectedAttributeDescription;
-      let cvHouseholdResponse;
-      let cvHouseholdExpectedAttributes;
-      let cvHouseholdExpectedAttributeDescription;
+      const result = response.result;
+      let geocodeResponse: [string, string][] | undefined;
+      let geocodesExpectedAttributes: Map<string, string> | undefined;
+      let geocodesExpectedAttributeDescription: Map<string, object> | undefined;
+      let cvHouseholdResponse: [string, string][] | undefined;
+      let cvHouseholdExpectedAttributes: Map<string, string> | undefined;
+      let cvHouseholdExpectedAttributeDescription: Map<string, object> | undefined;
 
-      if (response.result.aus_regional_geocodes) {
+      if (result?.aus_regional_geocodes) {
         this.geocodes.title = enrichmentOutput.AUS.geocodes_title;
-        geocodeResponse = Object.entries(response.result.aus_regional_geocodes);
+        geocodeResponse = Object.entries(result.aus_regional_geocodes);
         geocodesExpectedAttributes = new Map<string, string>(Object.entries(enrichmentOutput.AUS.aus_regional_geocodes));
         geocodesExpectedAttributeDescription = new Map<string, object>(Object.entries(regionalGeocodeDescriptions.AUS));
-      } else if (response.result.nzl_regional_geocodes) {
+      } else if (result?.nzl_regional_geocodes) {
         this.geocodes.title = enrichmentOutput.NZL.geocodes_title;
-        geocodeResponse = Object.entries(response.result.nzl_regional_geocodes);
+        geocodeResponse = Object.entries(result.nzl_regional_geocodes);
         geocodesExpectedAttributes = new Map<string, string>(Object.entries(enrichmentOutput.NZL.nzl_regional_geocodes));
-      } else if (response.result.usa_regional_geocodes) {
+      } else if (result?.usa_regional_geocodes) {
         this.geocodes.title = enrichmentOutput.USA.geocodes_title;
-        geocodeResponse = Object.entries(response.result.usa_regional_geocodes);
+        geocodeResponse = Object.entries(result.usa_regional_geocodes);
         geocodesExpectedAttributes = new Map<string, string>(Object.entries(enrichmentOutput.USA.usa_regional_geocodes));
-      } else if (response.result.uk_location_essential) {
+      } else if (result?.uk_location_essential) {
         this.geocodes.title = enrichmentOutput.GBR.geocodes_title;
-        geocodeResponse = Object.entries(response.result.uk_location_essential);
+        geocodeResponse = Object.entries(result.uk_location_essential);
         geocodesExpectedAttributes = new Map<string, string>(Object.entries(enrichmentOutput.GBR.uk_location_essential));
       } else {
         this.geocodes.title = enrichmentOutput.GLOBAL.geocodes_title;
-        geocodeResponse = Object.entries(response.result.geocodes);
+        if (result?.geocodes) {
+          geocodeResponse = Object.entries(result.geocodes);
+        }
         geocodesExpectedAttributes = new Map<string, string>(Object.entries(enrichmentOutput.GLOBAL.geocodes));
       }
 
-      const premiumLocationInsightResponse = response.result.premium_location_insight;
+      const premiumLocationInsightResponse = result?.premium_location_insight;
       if (premiumLocationInsightResponse) {
         for (let i = 0; i < Object.keys(premiumLocationInsightResponse).length; i++) {
           const key = Object.keys(premiumLocationInsightResponse)[i];
@@ -2361,7 +2373,7 @@ export default class AddressValidation {
 
   private populateFormatContainer(data: SearchResponse) {
 
-    let address = data.result.address;
+    let address = data.result?.address;
     if (data.result?.addresses_formatted) {
       address = data.result.addresses_formatted[0].address;
     }
@@ -2382,7 +2394,7 @@ export default class AddressValidation {
     }
 
     this.componentsCollectionMap.clear();
-    const components = data.result.components;
+    const components = data.result?.components;
     if (components) {
       for (let i = 0; i < Object.keys(components).length; i++) {
         const key = Object.keys(components)[i];
@@ -2420,7 +2432,7 @@ export default class AddressValidation {
       for (const element in this.options.elements) {
         if (Object.prototype.hasOwnProperty.call(this.options.elements, element)) {
           // Excluding the input itself, does another element match the input field?
-          if (element !== 'input' && this.options.elements[element] === this.inputs[0]) {
+          if (element !== 'input' && this.options.elements[element as keyof AddressSearchOptions['elements']] === this.inputs[0]) {
             this.hasSearchInputBeenReset = false;
             break;
           }
@@ -2432,17 +2444,17 @@ export default class AddressValidation {
     this.events.trigger('post-formatting-search', data);
   }
 
-  private populateResponseToMap(response, expectedAttributes: Map<string, string>,
-    expectedAttributeDescription: Map<string, object>, detailsMap: Map<string, string>): void {
-    if (response) {
+  private populateResponseToMap(response: [string, string][] | undefined, expectedAttributes: Map<string, string> | undefined,
+    expectedAttributeDescription: Map<string, object> | undefined, detailsMap: Map<string, string>): void {
+    if (response && expectedAttributes) {
       for (const [key, value] of response) {
         if (!expectedAttributes.has(key)) {
           continue;
         }
 
-        const label = expectedAttributes.get(key);
+        const label = expectedAttributes.get(key) as string;
         if (expectedAttributeDescription && expectedAttributeDescription.has(key)) {
-          const valueObj = expectedAttributeDescription.get(key);
+          const valueObj = expectedAttributeDescription.get(key) as { [key: string]: { id: string, title: string } };
           const item = Object.values(valueObj).find(dataset => dataset.id === value);
           if (item) {
             this.tooltipDescriptionMap.set(label, item.title);
@@ -2453,9 +2465,9 @@ export default class AddressValidation {
     }
   }
 
-  private extractNamesFromAddress(item): string[] {
-    const names = [];
-    if (item.names) {
+  private extractNamesFromAddress(item?: { names?: HouseMember[] }): string[] {
+    const names: string[] = [];
+    if (item?.names) {
       item.names.forEach((member: HouseMember) => {
         const formattedName = member.firstname + ' ' + member.middlename + ' ' + member.surname;
         names.push(formattedName);
@@ -2566,12 +2578,12 @@ export default class AddressValidation {
   // Toggle the "hidden" class to either show or hide the input and country field(s)
   private toggleSearchInputs(state: 'show' | 'hide') {
     const modifier = state === 'show' ? 'remove' : 'add';
-    this.options.elements.inputs?.forEach(input => input.parentNode.querySelectorAll('.toggle').forEach(element => element.classList[modifier]('hidden')));
-    this.options.elements.countryList?.parentNode.querySelectorAll('.toggle').forEach(element => element.classList[modifier]('hidden'));
-    this.options.elements.lookupButton?.parentNode.querySelectorAll('.toggle').forEach(element => element.classList[modifier]('hidden'));
+    this.options.elements.inputs?.forEach(input => input.parentNode?.querySelectorAll('.toggle').forEach(element => element.classList[modifier]('hidden')));
+    this.options.elements.countryList?.parentNode?.querySelectorAll('.toggle').forEach(element => element.classList[modifier]('hidden'));
+    this.options.elements.lookupButton?.parentNode?.querySelectorAll('.toggle').forEach(element => element.classList[modifier]('hidden'));
   }
 
-  private globalReset(event?) {
+  private globalReset(event?: Event) {
     if (event) {
       event.preventDefault();
     }
@@ -2611,7 +2623,7 @@ export default class AddressValidation {
     return false;
   }
 
-  private generateLookupType(avMode: AddressValidationMode): string {
+  private generateLookupType(avMode: AddressValidationMode): string | undefined {
     switch (avMode as any) {
       case AddressValidationMode.WHAT3WORDS:
         return AddressValidationLookupKeywords.WHAT3WORDS.key;
