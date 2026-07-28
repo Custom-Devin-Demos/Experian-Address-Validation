@@ -828,7 +828,7 @@ export default class AddressValidation {
     this.currentCountryCode = countryCodeAndDataset[0];
 
     if (countryCodeAndDataset[1]) {
-      this.currentDataSet = [countryCodeAndDataset[1]];
+      this.currentDataSet = countryCodeAndDataset[1].split(',');
     }
 
     // (Re-)set the property stating whether the search input has been reset.
