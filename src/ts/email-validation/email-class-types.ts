@@ -1,11 +1,11 @@
 export class EmailValidationResponse {
-    result: {
+    result!: {
         confidence: string;
         did_you_mean: string[];
         verbose_output: string;
         email: string;
     };
-    metadata: {
+    metadata!: {
         domain_detail: {
             type: string;
         },

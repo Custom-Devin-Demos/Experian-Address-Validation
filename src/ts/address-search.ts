@@ -35,10 +35,10 @@ import { regionalGeocodeDescriptions } from './regional-geocodes-description';
 
 export default class AddressValidation {
   public options: AddressSearchOptions;
-  public searchType: AddressValidationSearchType;
-  public avMode: AddressValidationMode;
-  public events;
-  public request: Request;
+  public searchType!: AddressValidationSearchType;
+  public avMode!: AddressValidationMode;
+  public events: EventFactory;
+  public request!: Request;
 
   public countryDropdown: { country: string, iso3Code: string, iso2Code: string, datasetCodes: string[], searchTypes: string[] }[] = [];
   public componentsCollectionMap = new Map<string, string>();
@@ -61,26 +61,26 @@ export default class AddressValidation {
   private enrichmentEndpoint = 'enrichment/v2';
   private abnDataset = 'gb-address-addressbasenames';
 
-  private picklist: Picklist;
-  private inputs: HTMLInputElement[];
-  private lastSearchTerm: string;
-  private currentSearchTerm: string;
-  private lookupType: string;
-  private returnAddresses: boolean;
-  private currentCountryCode: string;
-  private currentCountryName: string;
-  private currentDataSet: string[];
-  private hasSearchInputBeenReset: boolean;
-  private preferredScript: string[];
-  private preferredLanguage: string[];
-  private countryCodeMapping;
-  private mustBe: string[];
-  private mustNotBe: string[];
-  private exists: boolean;
-  private validateEventBound: boolean;
-  private lookupFn;
-  private keyUpFn;
-  private checkTabFn;
+  private picklist!: Picklist;
+  private inputs!: HTMLInputElement[];
+  private lastSearchTerm!: string;
+  private currentSearchTerm!: string;
+  private lookupType!: string;
+  private returnAddresses!: boolean;
+  private currentCountryCode!: string;
+  private currentCountryName!: string;
+  private currentDataSet!: string[];
+  private hasSearchInputBeenReset!: boolean;
+  private preferredScript!: string[];
+  private preferredLanguage!: string[];
+  private countryCodeMapping: { [key: string]: string } = {};
+  private mustBe!: string[];
+  private mustNotBe!: string[];
+  private exists!: boolean;
+  private validateEventBound!: boolean;
+  private lookupFn?: (event: KeyboardEvent) => void;
+  private keyUpFn?: (event: KeyboardEvent) => void;
+  private checkTabFn?: (event: KeyboardEvent) => void;
 
   constructor(options: AddressSearchOptions) {
     this.options = this.mergeDefaultOptions(options);
@@ -170,7 +170,7 @@ export default class AddressValidation {
     }
   }
 
-  private getParameter(name): string {
+  private getParameter(name: string): string {
     name = name.replace(/[[]/, '\\[').replace(/[\]]/, '\\]');
     const regex = new RegExp('[\\?&]' + name + '=([^&#]*)'),
       results = regex.exec(location.search);
@@ -185,7 +185,7 @@ export default class AddressValidation {
     return this.options.token;
   }
 
-  private mergeDefaultOptions(customOptions): AddressSearchOptions {
+  private mergeDefaultOptions(customOptions: AddressSearchOptions): AddressSearchOptions {
     const instance: AddressSearchOptions = customOptions || {};
 
     instance.enabled = true;
