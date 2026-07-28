@@ -1,88 +1,88 @@
 import { AddressValidationMode } from "./search-options";
 
 export class Picklist {
-  items: PicklistItem[];
-  what3wordsItems: What3WordsPickList[];
-  lookupItems: LookupAddress[];
-  currentItem;
-  list: HTMLDivElement;
-  container: HTMLElement;
+  items!: PicklistItem[];
+  what3wordsItems!: What3WordsPickList[];
+  lookupItems!: LookupAddress[];
+  currentItem: HTMLElement | null = null;
+  list!: HTMLDivElement;
+  container!: HTMLElement;
   size = 0;
   maxSuggestions = 25;
   initialDisplayLimit = 7;
   showAllAddresses = false;
-  showAllLink: ShowAllLink;
-  show: (items: SearchResponse) => void;
-  showWhat3Words: (items: LookupW3WResponse) => void;
-  showLookup: (items: LookupV2Response) => void;
-  hide: () => void;
-  handleEmptyPicklist: (items: SearchResponse | LookupW3WResponse | LookupV2Response) => void;
-  handleEmptyPicklistCallback: () => void;
-  handleCommonShowPicklistLogic: () => void;
-  refine: Refinement;
-  useAddressEntered: UseAddressEntered;
-  createList: () => HTMLDivElement;
-  createListItem: (item: PicklistItem) => HTMLDivElement;
-  createLookupListItem: (item: LookupAddress) => HTMLDivElement;
-  createLookupSuggestionListItem: (item: LookupSuggestion) => HTMLDivElement;
-  createWhat3WordsListItem: (item: What3WordsPickList) => HTMLDivElement;
-  tabCount: number;
-  resetTabCount: () => void;
-  keyup: (event: KeyboardEvent) => void;
-  addMatchingEmphasis: (item) => string;
-  listen: (row) => void;
-  checkEnter: (event: KeyboardEvent) => void;
-  pick: (item) => void;
-  scrollIntoViewIfNeeded: () => void;
-  displaySuggestionsHeader: () => void;
-  displayUseAddressEnteredFooter: () => void;
-  displayShowAllLink: () => void;
-  displayShowTopSevenLink: () => void;
+  showAllLink!: ShowAllLink;
+  show!: (items: SearchResponse) => void;
+  showWhat3Words!: (items: LookupW3WResponse) => void;
+  showLookup!: (items: LookupV2Response) => void;
+  hide!: () => void;
+  handleEmptyPicklist!: (items: SearchResponse | LookupW3WResponse | LookupV2Response) => void;
+  handleEmptyPicklistCallback!: () => void;
+  handleCommonShowPicklistLogic!: () => void;
+  refine!: Refinement;
+  useAddressEntered!: UseAddressEntered;
+  createList!: () => HTMLDivElement;
+  createListItem!: (item: PicklistItem) => HTMLDivElement;
+  createLookupListItem!: (item: LookupAddress) => HTMLDivElement;
+  createLookupSuggestionListItem!: (item: LookupSuggestion) => HTMLDivElement;
+  createWhat3WordsListItem!: (item: What3WordsPickList) => HTMLDivElement;
+  tabCount!: number;
+  resetTabCount!: () => void;
+  keyup!: (event: KeyboardEvent) => void;
+  addMatchingEmphasis!: (item: PicklistItem) => string;
+  listen!: (row: HTMLElement) => void;
+  checkEnter!: (event: KeyboardEvent) => void;
+  pick!: (item: HTMLElement) => void;
+  scrollIntoViewIfNeeded!: () => void;
+  displaySuggestionsHeader!: () => void;
+  displayUseAddressEnteredFooter!: () => void;
+  displayShowAllLink!: () => void;
+  displayShowTopSevenLink!: () => void;
 }
 
 export class ShowAllLink {
-  element: HTMLElement;
-  create: () => HTMLElement;
-  destroy: () => void;
-  click: () => void;
+  element?: HTMLElement | null;
+  create!: () => HTMLElement;
+  destroy!: () => void;
+  click!: () => void;
 }
 
 export class AddressValidationResult {
-  formattedAddressContainer;
-  lastAddressField;
-  generateAddressLineRequired: boolean;
-  show: (data) => void;
-  showLookupV2: (data: LookupV2Response) => void;
-  hide: () => void;
-  createAddressLine: CreateAddressLine;
-  createFormattedAddressContainer: () => void;
-  createHeading: () => void;
-  updateHeading: (text: string) => void;
-  calculateIfAddressLineGenerationRequired: () => void;
-  clearMappedAddressFields: () => void;
-  updateAddressLine: (key: string, addressLineObject, className: string) => void;
-  updateLabel: (key: string) => string;
-  createSearchAgainLink: () => void;
-  renderInputList: (inputArray) => void;
-  handleValidateResponse: (response: SearchResponse) => void;
-  handleUtilitiesLookupResponse: (response: LookupV2Response) => void;
-  handleEnrichmentResponse: (response: EnrichmentResponse) => void;
+  formattedAddressContainer?: HTMLElement | null;
+  lastAddressField?: HTMLElement | null;
+  generateAddressLineRequired!: boolean;
+  show!: (data: SearchResponse) => void;
+  showLookupV2!: (data: LookupV2Response) => void;
+  hide!: () => void;
+  createAddressLine!: CreateAddressLine;
+  createFormattedAddressContainer!: () => void;
+  createHeading!: () => void;
+  updateHeading!: (text: string) => void;
+  calculateIfAddressLineGenerationRequired!: () => void;
+  clearMappedAddressFields!: () => void;
+  updateAddressLine!: (key: string, addressLineObject: string | null | undefined, className: string) => void;
+  updateLabel!: (key: string) => string;
+  createSearchAgainLink!: () => void;
+  renderInputList!: (inputArray: HTMLElement[]) => void;
+  handleValidateResponse!: (response: SearchResponse) => void;
+  handleUtilitiesLookupResponse!: (response: LookupV2Response) => void;
+  handleEnrichmentResponse!: (response: EnrichmentResponse) => void;
 }
 
 class CreateAddressLine {
-  input: (key: string, value: string, className: string) => HTMLDivElement;
-  label: (key: string) => string;
+  input!: (key: string, value: string | null | undefined, className: string) => HTMLDivElement;
+  label!: (key: string) => string;
 }
 
 export interface SearchResponse {
   result?: {
-    match_info: any;
+    match_info?: { [key: string]: string };
     suggestions: PicklistItem[];
     suggestions_prompt?: string;
     suggestions_key?: string;
     confidence: string;
     addresses_formatted:AddressFormatted[];
-    address?: { [key: string]: object };
+    address?: { [key: string]: string };
     components?: { [key: string]: string };
     names?: HouseMember[];
   },
@@ -109,7 +109,7 @@ export interface LookupV2Response {
 
 export interface AddressFormatted {
   layout_name: string;
-  address: { [key: string]: object };
+  address: { [key: string]: string };
 }
 
 export interface CustomLookupAddressFormatted {
@@ -118,8 +118,26 @@ export interface CustomLookupAddressFormatted {
 }
 
 export interface CustomLookupAddress {
-  electricity_meters?: Object;
-  gas_meters?: Object;
+  electricity_meters?: ElectricityMeter[];
+  gas_meters?: GasMeter[];
+}
+
+export interface ElectricityMeter {
+  [key: string]: string | undefined;
+  address_line_3?: string;
+  address_line_5?: string;
+  address_line_8?: string;
+  address_postal_code?: string;
+  address_country?: string;
+}
+
+export interface GasMeter {
+  [key: string]: string | undefined;
+  rel_address_primary_name?: string;
+  rel_address_street1?: string;
+  rel_address_town?: string;
+  rel_address_postcode?: string;
+  rel_address_country?: string;
 }
 
 export interface LookupSuggestion {
@@ -171,7 +189,7 @@ export interface PicklistItem {
   additional_attributes?: { name: string, Value: string }[];
 }
 export class EnrichmentDetails {
-  title: string;
+  title = '';
   detailsMap = new Map<string, string>();
 }
 export interface EnrichmentResponse {
@@ -216,35 +234,35 @@ export interface HouseMember {
 }
 
 export class UseAddressEntered {
-  element: HTMLElement;
-  create: (confidence: string) => HTMLDivElement;
-  destroy: () => void;
-  click: () => void;
-  formatManualAddressLine: (lines, i) => { [key: string]: string };
+  element?: HTMLElement | null;
+  create!: (confidence: string) => HTMLDivElement;
+  destroy!: () => void;
+  click!: () => void;
+  formatManualAddressLine!: (lines: string[], i: number) => { [key: string]: string };
 }
 
 export class Refinement {
-  element: HTMLInputElement;
-  isNeeded: (response: SearchResponse) => boolean;
-  createInput: (prompt: string, key: string) => void;
-  enter: (event: Event) => void;
+  element?: HTMLInputElement | null;
+  isNeeded!: (response: SearchResponse) => boolean;
+  createInput!: (prompt: string, key: string) => void;
+  enter!: (event: Event) => void;
 }
 
 export class SearchSpinner {
-  show: () => void;
-  hide: () => void;
+  show!: () => void;
+  hide!: () => void;
 }
 
 export class PoweredByLogo {
-  element: HTMLElement;
-  create: (picklist) => HTMLDivElement;
-  destroy: (picklist) => void;
-  svg: string;
+  element?: HTMLElement | null;
+  create!: (picklist: Picklist) => HTMLDivElement;
+  destroy!: (picklist: Picklist) => void;
+  svg!: string;
 }
 
 export class PredefinedFormats {
-  countryIso: string;
-  format: RegExp;
-  minLength: number;
-  mode: AddressValidationMode;
+  countryIso!: string;
+  format!: RegExp;
+  minLength!: number | null;
+  mode!: AddressValidationMode;
 }

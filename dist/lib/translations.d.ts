@@ -1,14 +1,7 @@
 export declare const translations: {
-    en: {
-        gbr: {
-            locality: string;
-            region: string;
-            postal_code: string;
-        };
-        usa: {
-            locality: string;
-            region: string;
-            postal_code: string;
+    [language: string]: {
+        [country: string]: {
+            [key: string]: string;
         };
     };
 };

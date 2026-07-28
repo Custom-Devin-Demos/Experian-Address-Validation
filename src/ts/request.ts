@@ -1,10 +1,16 @@
+export interface RequestInstance {
+  options: { token: string };
+  events: { trigger: (event: string, data?: unknown) => void };
+  searchSpinner?: { hide: () => void };
+}
+
 export default class Request {
-  instance;
-  constructor(instance) {
+  instance: RequestInstance;
+  constructor(instance: RequestInstance) {
     this.instance = instance;
   }
 
-  public currentRequest;
+  public currentRequest!: XMLHttpRequest;
 
 
   public send(authUrl: string, url: string, method: 'GET' | 'POST', callback: (data: object) => void, data?: string, headers: { key: string, value: string | boolean }[] = []): void {
@@ -42,9 +48,9 @@ export default class Request {
       data = JSON.stringify(dataWrapped);
     }
     // Add additional headers if supplied
-    headers.forEach(header => this.currentRequest.setRequestHeader(header.key, header.value));
+    headers.forEach(header => this.currentRequest.setRequestHeader(header.key, String(header.value)));
 
-    this.currentRequest.onload = (xhr) => {
+    this.currentRequest.onload = (xhr: ProgressEvent<EventTarget>) => {
       if (this.currentRequest.status >= 200 && this.currentRequest.status < 400) {
         // Success!
         const dataWrapped = {
@@ -54,14 +60,17 @@ export default class Request {
         this.instance.events.trigger('post-search', xhr);
         callback(JSON.parse(this.currentRequest.responseText));
       } else if(this.currentRequest.status === 429) {
-        this.instance.searchSpinner.hide();
+        this.instance.searchSpinner?.hide();
 
         // We reached our target server, but it returned an error
-        document.getElementById('limitexceeded').classList.remove("hidden");
-        document.getElementById('limitexceeded').style.display = "block";
+        const limitExceeded = document.getElementById('limitexceeded');
+        if (limitExceeded) {
+          limitExceeded.classList.remove("hidden");
+          limitExceeded.style.display = "block";
+        }
       } else {
         // We reached our target server, but it returned an error
-        this.instance.searchSpinner.hide();
+        this.instance.searchSpinner?.hide();
 
         // Fire an event to notify users of a general error
         this.instance.events.trigger('request-error', xhr);
@@ -70,19 +79,19 @@ export default class Request {
       }
     };
 
-    this.currentRequest.onerror = (xhr) => {
+    this.currentRequest.onerror = (xhr: ProgressEvent<EventTarget>) => {
       // There was a connection error of some sort
       // Hide the inline search spinner
-      this.instance.searchSpinner.hide();
+      this.instance.searchSpinner?.hide();
 
       // Fire an event to notify users of an error
       this.instance.events.trigger('request-error', xhr);
     };
 
-    this.currentRequest.ontimeout = (xhr) => {
+    this.currentRequest.ontimeout = (xhr: ProgressEvent<EventTarget>) => {
       // There was a connection timeout
       // Hide the inline search spinner
-      this.instance.searchSpinner.hide();
+      this.instance.searchSpinner?.hide();
 
       // Fire an event to notify users of the timeout
       this.instance.events.trigger('request-timeout', xhr);
@@ -91,7 +100,7 @@ export default class Request {
     this.currentRequest.onabort = () => {
       // Request was aborted (e.g. superseded by a newer keystroke)
       // Hide the inline search spinner so it doesn't get stuck
-      this.instance.searchSpinner.hide();
+      this.instance.searchSpinner?.hide();
     };
 
     this.currentRequest.send(data);
