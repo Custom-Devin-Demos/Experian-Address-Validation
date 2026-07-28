@@ -1,4 +1,4 @@
-import { PredefinedFormats } from "./class-types";
+import { PredefinedFormats } from './class-types';
 import { AddressValidationMode } from "./search-options";
 
 // Needs to be in order of priority for combined search type. LAST format match is used to generate the response.
